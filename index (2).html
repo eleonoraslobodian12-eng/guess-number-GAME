@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вгадай число</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+    }
+    .game-container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+    }
+    h1 { color: #2c3e50; margin-bottom: 20px; }
+    .info { font-size: 1.2rem; color: #34495e; margin: 10px 0; }
+    .attempts { font-weight: bold; color: #e67e22; }
+    input, button {
+      padding: 12px 20px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 2px solid #ddd;
+      margin: 5px;
+    }
+    input { width: 200px; }
+    button {
+      background: #3498db;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover { background: #2980b9; }
+    button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    .hint { font-size: 1.1rem; margin: 15px 0; color: #e74c3c; min-height: 24px; }
+    .win-section { margin-top: 20px; }
+    .highscores { margin-top: 30px; text-align: left; }
+    .highscores h3 { color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 5px; }
+    .highscores ul { list-style: none; margin-top: 10px; padding: 0; }
+    .highscores li {
+      padding: 5px 0;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>🎯 Вгадай число</h1>
+    <p class="info">Я загадала число від 1 до 100. Спробуй вгадати!</p>
+    <div id="game-play">
+      <input type="number" id="guessInput" min="1" max="100" placeholder="Твоє число">
+      <button id="guessBtn">Вгадати</button>
+      <button id="newGameBtn">Нова гра</button>
+      <p class="info">Спроби: <span class="attempts" id="attemptsSpan">0</span></p>
+      <p class="hint" id="hint"></p>
+    </div>
+    <div id="win-section" style="display: none;">
+      <p id="winMessage" style="font-size: 1.3rem; color: #27ae60;"></p>
+      <input type="text" id="playerName" placeholder="Твоє ім'я" style="width:180px;">
+      <button id="saveScoreBtn">Зберегти рекорд</button>
+    </div>
+    <div class="highscores">
+      <h3>🏆 Таблиця рекордів</h3>
+      <ul id="highscoresList"></ul>
+    </div>
+  </div>
+
+  <script>
+    // Гра повністю на стороні клієнта, рекорди зберігаються в localStorage
+    let secretNumber = Math.floor(Math.random() * 100) + 1;
+    let attempts = 0;
+    let gameOver = false;
+
+    const guessInput = document.getElementById('guessInput');
+    const guessBtn = document.getElementById('guessBtn');
+    const newGameBtn = document.getElementById('newGameBtn');
+    const hint = document.getElementById('hint');
+    const attemptsSpan = document.getElementById('attemptsSpan');
+    const winSection = document.getElementById('win-section');
+    const winMessage = document.getElementById('winMessage');
+    const playerName = document.getElementById('playerName');
+    const saveScoreBtn = document.getElementById('saveScoreBtn');
+    const highscoresList = document.getElementById('highscoresList');
+
+    function newGame() {
+      secretNumber = Math.floor(Math.random() * 100) + 1;
+      attempts = 0;
+      gameOver = false;
+      guessInput.value = '';
+      hint.textContent = '';
+      attemptsSpan.textContent = '0';
+      guessInput.disabled = false;
+      guessBtn.disabled = false;
+      winSection.style.display = 'none';
+      guessInput.focus();
+    }
+
+    function makeGuess() {
+      if (gameOver) return;
+      const guess = parseInt(guessInput.value, 10);
+      if (isNaN(guess) || guess < 1 || guess > 100) {
+        hint.textContent = 'Введіть число від 1 до 100!';
+        return;
+      }
+      attempts++;
+      attemptsSpan.textContent = attempts;
+
+      if (guess === secretNumber) {
+        gameOver = true;
+        guessInput.disabled = true;
+        guessBtn.disabled = true;
+        winMessage.textContent = `Вітаю! Ти вгадала число ${secretNumber} за ${attempts} спроб!`;
+        winSection.style.display = 'block';
+        hint.textContent = '';
+      } else if (guess < secretNumber) {
+        hint.textContent = '📈 Більше!';
+      } else {
+        hint.textContent = '📉 Менше!';
+      }
+      guessInput.value = '';
+      guessInput.focus();
+    }
+
+    function saveScore() {
+      const name = playerName.value.trim();
+      if (!name) {
+        alert('Введи своє ім’я!');
+        return;
+      }
+      let scores = JSON.parse(localStorage.getItem('highscores')) || [];
+      scores.push({ name, attempts, date: new Date().toLocaleString() });
+      scores.sort((a, b) => a.attempts - b.attempts);
+      scores = scores.slice(0, 10);
+      localStorage.setItem('highscores', JSON.stringify(scores));
+      playerName.value = '';
+      winSection.style.display = 'none';
+      displayHighscores();
+    }
+
+    function displayHighscores() {
+      const scores = JSON.parse(localStorage.getItem('highscores')) || [];
+      if (scores.length === 0) {
+        highscoresList.innerHTML = '<li>Рекордів поки немає</li>';
+        return;
+      }
+      highscoresList.innerHTML = scores
+        .map(s => `<li><span>${escapeHtml(s.name)}</span> <span>${s.attempts} спроб</span></li>`)
+        .join('');
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    guessBtn.addEventListener('click', makeGuess);
+    guessInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') makeGuess();
+    });
+    newGameBtn.addEventListener('click', newGame);
+    saveScoreBtn.addEventListener('click', saveScore);
+
+    displayHighscores();
+  </script>
+</body>
+</html>
